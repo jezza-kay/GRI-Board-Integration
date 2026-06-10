@@ -1,0 +1,35 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Build Firmware (nucleo_f439zi)",
+      "runtimeExecutable": "pio",
+      "runtimeArgs": ["run", "--environment", "nucleo_f439zi"],
+      "port": 0
+    },
+    {
+      "name": "Upload Firmware (nucleo_f439zi)",
+      "runtimeExecutable": "pio",
+      "runtimeArgs": ["run", "--target", "upload", "--environment", "nucleo_f439zi"],
+      "port": 0
+    },
+    {
+      "name": "Serial Monitor (9600 baud)",
+      "runtimeExecutable": "pio",
+      "runtimeArgs": ["device", "monitor", "--baud", "9600"],
+      "port": 0
+    },
+    {
+      "name": "Build + Upload + Monitor",
+      "runtimeExecutable": "pio",
+      "runtimeArgs": ["run", "--target", "upload", "--environment", "nucleo_f439zi", "&&", "pio", "device", "monitor", "--baud", "9600"],
+      "port": 0
+    },
+    {
+      "name": "OpenOCD GDB Debug Server",
+      "runtimeExecutable": "pio",
+      "runtimeArgs": ["debug", "--environment", "nucleo_f439zi"],
+      "port": 3333
+    }
+  ]
+}

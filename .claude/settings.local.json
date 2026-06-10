@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\jeremy\\\\Documents\\\\PlatformIO\\\\Projects\\\\GRI Board Integration\" -Recurse -Force)",
+      "Bash(Select-Object FullName, PSIsContainer)",
+      "Bash(Sort-Object FullName)",
+      "Bash(Format-Table -AutoSize)",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "Bash(mkdir -p \"C:\\\\Users\\\\jeremy\\\\Documents\\\\Arduino\\\\GRI_Test_5\")",
+      "WebSearch",
+      "Bash(python -)",
+      "PowerShell(python \"C:\\\\Users\\\\jeremy\\\\AppData\\\\Roaming\\\\Claude\\\\local-agent-mode-sessions\\\\skills-plugin\\\\ec52cca9-ee86-4b9a-8c3b-e55c4e051cda\\\\1f00cb19-e27b-4f19-beb2-1a4fb64eeef4\\\\skills\\\\xlsx\\\\build_heaters.py\")",
+      "Read(//c/Users/jeremy/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/ec52cca9-ee86-4b9a-8c3b-e55c4e051cda/1f00cb19-e27b-4f19-beb2-1a4fb64eeef4/skills/xlsx/**)",
+      "Bash(python build_heaters.py)",
+      "Bash(python scripts/recalc.py \"C:\\\\Users\\\\jeremy\\\\Documents\\\\Submersible_Heaters.xlsx\")",
+      "Bash(dir \"C:\\\\Users\\\\jeremy\\\\Documents\\\\PlatformIO\\\\Projects\\\\GRI Board Integration\\\\src\" /b)",
+      "Bash(dir \"C:\\\\Users\\\\jeremy\\\\Documents\\\\PlatformIO\\\\Projects\\\\GRI Board Integration\\\\include\" /b)",
+      "Bash(cp \"C:/Users/jeremy/Desktop/Projects/APHU_Firmware_v1.0.6/src/FlowSensor.cpp\" \"C:/Users/jeremy/Documents/PlatformIO/Projects/GRI Board Integration/src/FlowSensor.cpp\")",
+      "Bash(cp \"C:/Users/jeremy/Desktop/Projects/APHU_Firmware_v1.0.6/include/FlowSensor.h\"  \"C:/Users/jeremy/Documents/PlatformIO/Projects/GRI Board Integration/src/FlowSensor.h\")",
+      "Bash(cp \"C:/Users/jeremy/Desktop/Projects/APHU_Firmware_v1.0.6/src/TempService.cpp\"   \"C:/Users/jeremy/Documents/PlatformIO/Projects/GRI Board Integration/src/TempService.cpp\")",
+      "Bash(cp \"C:/Users/jeremy/Desktop/Projects/APHU_Firmware_v1.0.6/include/TempService.h\" \"C:/Users/jeremy/Documents/PlatformIO/Projects/GRI Board Integration/src/TempService.h\")",
+      "Bash(cp \"C:/Users/jeremy/Desktop/Projects/APHU_Firmware_v1.0.6/src/SerialManager.cpp\"   \"C:/Users/jeremy/Documents/PlatformIO/Projects/GRI Board Integration/src/SerialManager.cpp\")",
+      "Bash(python3 -c ' *)",
+      "Read(//c/Users/jeremy/Downloads/**)",
+      "Bash(powershell -command \"Expand-Archive -Path 'Images.zip' -DestinationPath 'Images_extracted' -Force\")",
+      "Bash(dir Images_extracted /s /b)",
+      "Bash(find \"/mnt/c/Users/jeremy/Downloads/Images_extracted\" -type f | sort)",
+      "WebFetch(domain:surgeonslab.com)",
+      "Bash(powershell -Command \"\\(Get-Content 'C:\\\\Users\\\\jeremy\\\\Desktop\\\\FreeSans18pt7b.h'\\) -replace ' PROGMEM', '' | Set-Content -Encoding utf8 'C:\\\\Users\\\\jeremy\\\\Documents\\\\PlatformIO\\\\Projects\\\\GRI Board Integration\\\\src\\\\FreeSans18pt7b.h'\")",
+      "Bash(New-Item -ItemType File -Path \"C:\\\\Users\\\\jeremy\\\\Documents\\\\PlatformIO\\\\Projects\\\\GRI Board Integration\\\\.gitignore\" -Force)",
+      "Bash(Out-Null)",
+      "Bash(n.vscode/)",
+      "Bash(n*.pyc)",
+      "Bash(Set-Content -Path \"C:\\\\Users\\\\jeremy\\\\Documents\\\\PlatformIO\\\\Projects\\\\GRI Board Integration\\\\.gitignore\" -Value \".pio/`n.vscode/`n__pycache__/`n*.pyc`n\" -Encoding utf8)"
+    ]
+  }
+}

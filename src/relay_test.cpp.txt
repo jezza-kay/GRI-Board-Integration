@@ -1,0 +1,32 @@
+// ── Relay Test ────────────────────────────────────────────────────────────────
+// To use: rename this file to main.cpp (and rename the real main.cpp away).
+// Restore when done.
+//
+// What to expect:
+//   - Relay should CLICK when "ON" is printed  → active HIGH confirmed
+//   - Relay should CLICK back when "OFF" is printed
+//   - If it clicks on "OFF" instead, it is active LOW — flip the logic in main.cpp
+//
+// Wiring: relay IN → D1, DC+ → 5V pin, DC- → GND  
+// ─────────────────────────────────────────────────────────────────────────────
+
+#include "mbed.h"
+
+DigitalOut relayPin(D1);   
+
+int main()
+{
+    relayPin = 0;
+    printf("Relay test starting...\n");
+    printf("Listen for a click when ON is printed.\n\n");
+
+    while (true) {
+        relayPin = 1;
+        printf("Relay → HIGH (should be ON / click heard)\n");
+        ThisThread::sleep_for(3000);
+
+        relayPin = 0;
+        printf("Relay → LOW  (should be OFF / click heard)\n");
+        ThisThread::sleep_for(3000);
+    }
+}
