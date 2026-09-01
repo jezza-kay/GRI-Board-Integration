@@ -39,6 +39,18 @@ public:
     void showStartup();
 
     /**
+     * @brief Draw/redraw the model-select screen, highlighting selectedIndex.
+     *        First call paints the full screen; subsequent calls repaint only
+     *        the cards whose highlight changed (fast, no flicker).
+     */
+    void drawModelSelect(uint8_t selectedIndex);
+
+    /**
+     * @brief Brief confirmation screen shown after a model is picked.
+     */
+    void showModelConfirmed(const char* modelName);
+
+    /**
      * @brief Draw the static vitals layout (called once after startup)
      */
     void drawVitalsLayout();
@@ -53,18 +65,23 @@ public:
                       float currentT,
                       float targetT,
                       bool heaterOn,
-                      bool pumpRunning);
+                      bool heaterFault,
+                      int  pumpMode);
 
     // Fast LED-only update — call every loop tick for minimal relay lag
-    void updateLEDs(bool heaterOn, bool pumpRunning);
+    void updateLEDs(bool heaterOn, bool heaterFault, int pumpMode);
 
 private:
     ILI9341 _tft;
 
+    void drawModelCard(uint8_t index, bool selected);
+
     // Last-rendered value cache — updateVitals skips sections that haven't changed
-    int   _d_pulse, _d_sys, _d_dia;
-    float _d_targetT, _d_currentT, _d_flowRate;
-    bool  _d_heaterOn, _d_pumpRunning;
+    int      _d_pulse, _d_sys, _d_dia;
+    float    _d_targetT, _d_currentT, _d_flowRate;
+    uint16_t _d_heaterColor;
+    uint16_t _d_pumpColor;
+    uint8_t  _d_modelSel; // 0xFF → model-select screen not drawn yet
 };
 
 #endif // SCREEN_H

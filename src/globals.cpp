@@ -12,16 +12,21 @@ static NTC_Sens::Config ntcCfg = [] {
 }();
 
 // ── Service instances ──────────────────────────────────────────────────────────
-TempService    tempService(A4, A5, ntcCfg); // NTC1 = inlet (A4), NTC2 = outlet (A5)
+TempService    tempService(A4, A5, ntcCfg); // NTC1 = aortic arch A4 (model entry, post-heater)
+                                            // NTC2 = iliac artery A5 (model exit, pre-reservoir)
 FlowSensor     flow(D4);                    // SEN-HZ06K pulse input
 PumpService    pumpService(D6);             // MOSFET gate (moved from D5)
-HeaterService  heaterService(D1, 0.5f);     // Relay (kept on D1) — 0.5 °C asymmetric hysteresis
+// Default duty cycle (overridden per model via setDutyCycle() at model select):
+//   FAR  (>1.5°C): 1000ms ON / 24000ms OFF =  4% duty, 25 s cycle.
+//   NEAR (≤1.5°C): 1000ms ON / 49000ms OFF =  2% duty, 50 s cycle.
+HeaterService  heaterService(D1, 1000, 24000, 49000, 1.5f);
 LedControl     leds(LED2, LED3);            // LED2 = heater, LED3 = pump
 
 // ── Shared state ───────────────────────────────────────────────────────────────
-volatile bool    running     = false;
-volatile bool    pumpEnabled = false;
-volatile uint8_t pumpMode    = 0;
+volatile bool    running      = false;
+volatile bool    pumpEnabled  = false;
+volatile uint8_t pumpMode     = 0;
+volatile uint8_t g_activeModel = MODEL_CIRCLE_OF_WILLIS; // overwritten by the startup selection screen
 
 // ── Live temperature values ────────────────────────────────────────────────────
 volatile float g_temp0 = 0.0f;
