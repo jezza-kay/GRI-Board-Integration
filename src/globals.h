@@ -17,7 +17,7 @@
 #include "ModelProfiles.h"
 
 // ── Global service instances ───────────────────────────────────────────────────
-extern TempService    tempService;   // Dual NTC: A0 (inlet) + A5 (outlet)
+extern TempService    tempService;   // Dual NTC: A4 (fluid, control) + A5 (element, safety-only)
 extern FlowSensor     flow;          // SEN-HZ06K on D4
 extern PumpService    pumpService;   // MOSFET gate on D6
 extern HeaterService  heaterService; // Relay on D1
@@ -33,7 +33,7 @@ extern volatile uint8_t pumpMode;
 extern volatile uint8_t g_activeModel;
 
 // ── Live temperature readings (written by TempService callback) ────────────────
-extern volatile float g_temp0;  // NTC1 (A0) — inlet
-extern volatile float g_temp1;  // NTC2 (A5) — outlet
+extern volatile float g_temp0;  // A4 — circulating fluid (control probe)
+extern volatile float g_temp1;  // A5 — thermoblock element (safety-only)
 
 #endif // GLOBALS_H

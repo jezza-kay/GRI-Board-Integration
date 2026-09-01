@@ -46,16 +46,23 @@ def pick_port():
             print("Invalid selection, try again.")
 
 
-# ── Log-line patterns (must match firmware's SerialManager.print format) ──
+# ── Log-line patterns (must match SerialManager.print calls in src/main.cpp) ─
+# [Temp]   t=123s  FLUID:35.02 C  ELEMENT:24.10 C
 RE_TEMP = re.compile(
-    r'\[Temp\]\s+NTC1\(reservoir\):([\d.]+)\s*C\s+'
-    r'NTC2\(model\):([\d.]+)\s*C\s+Avg:([\d.]+)\s*C'
+    r'\[Temp\]\s+t=(\d+)s\s+FLUID:([\d.\-]+)\s*C\s+ELEMENT:([\d.\-]+)\s*C'
 )
+# [Pump]   BPM:100  Sys:160 mmHg (duty 0.307)  Dia:100 mmHg (duty 0.171)  Mode:1(pulsatile)
 RE_PUMP = re.compile(
-    r'\[Pump\]\s+BPM:(\d+)\s+Sys:(\d+)\s+mmHg\s+Dia:(\d+)\s+mmHg\s+running:(\w+)'
+    r'\[Pump\]\s+BPM:(\d+)\s+Sys:(\d+)\s+mmHg\s+\(duty\s+([\d.]+)\)\s+'
+    r'Dia:(\d+)\s+mmHg\s+\(duty\s+([\d.]+)\)\s+Mode:(\d+)\((\S+)\)'
 )
-RE_FLOW = re.compile(r'\[Flow\]\s+([\d.]+)\s*mL/min')
-RE_HEAT = re.compile(r'\[Heat\]\s+Target:([\d.]+)\s*C\s+State:(\w+)')
+# [Pump]   BPM:100  ConstDuty:0.900  Mode:3(const-flow)
+RE_PUMP_CONST = re.compile(
+    r'\[Pump\]\s+BPM:(\d+)\s+ConstDuty:([\d.]+)\s+Mode:(\d+)\((\S+)\)'
+)
+RE_FLOW = re.compile(r'\[Flow\]\s+([\d.\-]+)\s*mL/min')
+# [Heat]   Target:35.0 C  State:ON
+RE_HEAT = re.compile(r'\[Heat\]\s+Target:([\d.\-]+)\s*C\s+State:(\w+)')
 
 
 # ── Display ────────────────────────────────────────────────────────────────
@@ -65,25 +72,30 @@ def clear():
 
 def show(d, ts, csv_path):
     clear()
-    print("=" * 60)
-    print(f"  GRI Board Monitor                          {ts}")
-    print("=" * 60)
-    print(f"  {'BPM set':<22} {d.get('bpm', '---'):>6}")
-    print(f"  {'Sys set':<22} {d.get('sys_set', '---'):>6}  mmHg")
-    print(f"  {'Dia set':<22} {d.get('dia_set', '---'):>6}  mmHg")
-    print("-" * 60)
-    print(f"  {'NTC1 — reservoir':<22} {d.get('ntc1', '---'):>6}  °C")
-    print(f"  {'NTC2 — model':<22} {d.get('ntc2', '---'):>6}  °C")
-    print(f"  {'Average':<22} {d.get('avg_t', '---'):>6}  °C")
-    print("-" * 60)
+    print("=" * 64)
+    print(f"  GRI Board Monitor                              {ts}")
+    print("=" * 64)
+    print(f"  {'BPM set':<24} {d.get('bpm', '---'):>6}")
+    print(f"  {'Pump mode':<24} {d.get('mode', '---'):>6}")
+    if d.get('const_duty') is not None:
+        print(f"  {'Constant duty':<24} {d.get('const_duty', '---'):>6}")
+    else:
+        print(f"  {'Sys set':<24} {d.get('sys_set', '---'):>6}  mmHg  (duty {d.get('sys_duty','---')})")
+        print(f"  {'Dia set':<24} {d.get('dia_set', '---'):>6}  mmHg  (duty {d.get('dia_duty','---')})")
+    print("-" * 64)
+    print(f"  {'FLUID (control)':<24} {d.get('fluid', '---'):>6}  °C   <- shown on TFT")
+    print(f"  {'ELEMENT (safety-only)':<24} {d.get('element', '---'):>6}  °C")
+    print("-" * 64)
     heat_line = (f"Target {d.get('heat_target','---')} °C   "
                  f"State: {d.get('heat_state','---')}")
-    print(f"  {'Heater':<22} {heat_line}")
-    print(f"  {'Flow':<22} {d.get('flow','---'):>6}  mL/min   Pump: {d.get('running','---')}")
-    print("=" * 60)
+    print(f"  {'Heater':<24} {heat_line}")
+    print(f"  {'Flow':<24} {d.get('flow','---'):>6}  mL/min")
+    print("=" * 64)
     print(f"  Log: {csv_path}")
     print()
-    print("  → Note IntelliVue reading now (Sys / Dia mmHg)")
+    print("  → FLUID (A4) is the control probe shown on the TFT; ELEMENT (A5)")
+    print("    is safety-only. FLUID should track the circulating loop;")
+    print("    ELEMENT should track the thermoblock only.")
     print("    Ctrl-C to stop.")
     print()
 
@@ -97,11 +109,12 @@ def main():
     csv_file = open(csv_path, 'w', newline='')
     writer = csv.writer(csv_file)
     writer.writerow([
-        'timestamp',
-        'bpm_set', 'sys_set_mmhg', 'dia_set_mmhg',
-        'ntc1_reservoir_c', 'ntc2_model_c', 'avg_temp_c',
+        'timestamp', 'pump_sec',
+        'bpm_set', 'mode',
+        'sys_set_mmhg', 'sys_duty', 'dia_set_mmhg', 'dia_duty', 'const_duty',
+        'fluid_c', 'element_c',
         'heat_target_c', 'heat_state',
-        'flow_mL_min', 'pump_running',
+        'flow_mL_min',
     ])
     csv_file.flush()
 
@@ -122,16 +135,27 @@ def main():
 
                     m = RE_TEMP.search(line)
                     if m:
-                        data['ntc1']  = m.group(1)
-                        data['ntc2']  = m.group(2)
-                        data['avg_t'] = m.group(3)
+                        data['pump_sec'] = m.group(1)
+                        data['fluid']    = m.group(2)
+                        data['element']  = m.group(3)
 
                     m = RE_PUMP.search(line)
                     if m:
-                        data['bpm']     = m.group(1)
-                        data['sys_set'] = m.group(2)
-                        data['dia_set'] = m.group(3)
-                        data['running'] = m.group(4)
+                        data['bpm']         = m.group(1)
+                        data['sys_set']     = m.group(2)
+                        data['sys_duty']    = m.group(3)
+                        data['dia_set']     = m.group(4)
+                        data['dia_duty']    = m.group(5)
+                        data['mode']        = f"{m.group(6)}({m.group(7)})"
+                        data['const_duty']  = None
+                    else:
+                        m = RE_PUMP_CONST.search(line)
+                        if m:
+                            data['bpm']        = m.group(1)
+                            data['const_duty'] = m.group(2)
+                            data['mode']       = f"{m.group(3)}({m.group(4)})"
+                            data['sys_set'] = data['sys_duty'] = None
+                            data['dia_set'] = data['dia_duty'] = None
 
                     m = RE_FLOW.search(line)
                     if m:
@@ -147,17 +171,14 @@ def main():
                         show(data, ts, csv_path)
 
                         writer.writerow([
-                            ts,
-                            data.get('bpm', ''),
-                            data.get('sys_set', ''),
-                            data.get('dia_set', ''),
-                            data.get('ntc1', ''),
-                            data.get('ntc2', ''),
-                            data.get('avg_t', ''),
-                            data.get('heat_target', ''),
-                            data.get('heat_state', ''),
+                            ts, data.get('pump_sec', ''),
+                            data.get('bpm', ''), data.get('mode', ''),
+                            data.get('sys_set', ''), data.get('sys_duty', ''),
+                            data.get('dia_set', ''), data.get('dia_duty', ''),
+                            data.get('const_duty', ''),
+                            data.get('fluid', ''), data.get('element', ''),
+                            data.get('heat_target', ''), data.get('heat_state', ''),
                             data.get('flow', ''),
-                            data.get('running', ''),
                         ])
                         csv_file.flush()
 

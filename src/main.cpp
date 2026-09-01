@@ -252,7 +252,7 @@ int main()
     SerialManager::getInstance().print(
         "  Pump  : D6 (MOSFET gate)  |  Heater : D1 (relay)\r\n");
     SerialManager::getInstance().print(
-        "  Flow  : D4 (SEN-HZ06K)   |  NTC1(block/safety): A4  NTC2(fluid/control): A5\r\n");
+        "  Flow  : D4 (SEN-HZ06K)   |  FLUID(control/display): A4  ELEMENT(safety-only): A5\r\n");
     SerialManager::getInstance().print(
         "  Pots  : A0=BPM A1=Sys A2=Dia A3=Temp\r\n");
     SerialManager::getInstance().print("========================\r\n\r\n");
@@ -264,14 +264,21 @@ int main()
         g_temp0 = t0;
         g_temp1 = t1;
 
-        // NTC REALLOCATION 2026-07-28: NTC1 (A4) is now mounted ON the
-        // thermoblock as a dedicated element-overtemperature sensor — it is
-        // no longer a fluid probe and must NEVER feed temperature control.
-        // NTC2 (A5) is the sole fluid/control probe for every model. The
+        // NTC ROLES CORRECTED 2026-09-02 (bench-verified 2026-09-01 with a
+        // probe-in-cold-water control test): A4 (t0) is genuinely in
+        // contact with the circulating fluid — sole control/display probe
+        // for every model. A5 (t1) is mounted ON the thermoblock as a
+        // dedicated element-overtemperature sensor and must NEVER feed
+        // temperature control — safety-only, kept as a background
+        // comparison signal during bench testing while pre-production.
+        // (Previously swapped: A4 was fed to updateElementTemp() and A5 to
+        // updateTemperature(), which meant the TFT/control loop was
+        // actually tracking the element, not the fluid, and the safety
+        // latch was watching the fluid probe instead of the element.) The
         // per-model ntc1OnlyControl flag in ModelProfiles is obsolete under
         // this architecture (kept in the struct for now, ignored here).
-        heaterService.updateElementTemp(t0);
-        heaterService.updateTemperature(t1);
+        heaterService.updateTemperature(t0);
+        heaterService.updateElementTemp(t1);
     });
 
     tempService.set_on_error([](const char* msg)
@@ -338,9 +345,9 @@ int main()
         } else {
             pumpService.setPressures(sys_val, dia_val);
         }
-        // Viscosity comp uses the fluid probe (NTC2) — NTC1 is the block
-        // sensor and would massively over-report fluid temperature.
-        pumpService.setTemperature(g_temp1);
+        // Viscosity comp uses the fluid probe (A4/g_temp0) — A5 is the
+        // element sensor and would massively over-report fluid temperature.
+        pumpService.setTemperature(g_temp0);
         heaterService.setTarget(temp_set);
 
         // Read sensors. The flow sensor is gated on pump state at the source
@@ -360,8 +367,8 @@ int main()
         // is running with established flow (also closes the old Mode 0 hole
         // where the heater kept pulsing into stagnant water).
         heaterService.setFlowStatus(flowRate, pumpService.isRunning());
-        float t0       = g_temp0;   // NTC1 — thermoblock surface (safety)
-        float t1       = g_temp1;   // NTC2 — fluid (control probe)
+        float fluidT   = g_temp0;   // A4 — circulating fluid (control probe)
+        float elementT = g_temp1;   // A5 — thermoblock surface (safety-only)
 
         bool heaterOn  = heaterService.isOn();
         float targetT  = heaterService.getTargetTemp();
@@ -372,12 +379,12 @@ int main()
         if (elapsed >= 5) {
             int pumpSec = (int)std::chrono::duration_cast<std::chrono::seconds>(
                               pumpTimer.elapsed_time()).count();
-            char t0s[10], t1s[10], fls[10], tgts[10];
+            char fs[10], es[10], fls[10], tgts[10];
             SerialManager::getInstance().print(
-                "[Temp]   t=%ds  BLOCK:%s C  FLUID:%s C\r\n",
+                "[Temp]   t=%ds  FLUID:%s C  ELEMENT:%s C\r\n",
                 pumpSec,
-                fmt_f(t0s, sizeof(t0s), t0, 2),
-                fmt_f(t1s, sizeof(t1s), t1, 2));
+                fmt_f(fs, sizeof(fs), fluidT, 2),
+                fmt_f(es, sizeof(es), elementT, 2));
             char dss[8], dds[8];
             const char* modeNames[] = {"OFF", "pulsatile", "(retired)", "const-flow"};
             if (pumpMode == 3) {
@@ -408,14 +415,14 @@ int main()
         }
 
         // ── Update TFT screen ──────────────────────────────────────────────────
-        // currentT shown on screen is the FLUID probe (NTC2) — NTC1 is the
-        // thermoblock safety sensor and would mislead the operator.
+        // currentT shown on screen is the fluid probe (A4) — the element
+        // probe (A5) would mislead the operator if shown here.
         screen.updateVitals(
             pulse_val,
             sys_val,
             dia_val,
             flowRate,
-            t1,
+            fluidT,
             targetT,
             heaterOn,
             heaterService.isFaulted(),

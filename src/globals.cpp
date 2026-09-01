@@ -12,8 +12,8 @@ static NTC_Sens::Config ntcCfg = [] {
 }();
 
 // ── Service instances ──────────────────────────────────────────────────────────
-TempService    tempService(A4, A5, ntcCfg); // NTC1 = aortic arch A4 (model entry, post-heater)
-                                            // NTC2 = iliac artery A5 (model exit, pre-reservoir)
+TempService    tempService(A4, A5, ntcCfg); // A4 = circulating fluid (control + display probe)
+                                            // A5 = thermoblock element (safety-only, see main.cpp)
 FlowSensor     flow(D4);                    // SEN-HZ06K pulse input
 PumpService    pumpService(D6);             // MOSFET gate (moved from D5)
 // Default duty cycle (overridden per model via setDutyCycle() at model select):

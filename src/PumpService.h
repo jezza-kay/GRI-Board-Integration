@@ -18,8 +18,8 @@ public:
 
     // Feed the current fluid temperature (°C) so run() can compensate for
     // viscosity-driven pressure drop. Call once per main loop using g_temp0
-    // (reservoir NTC) — the compensation coefficients were derived from
-    // reservoir temperature measurements, so the reservoir sensor is the
+    // (A4, the probe genuinely in contact with circulating fluid) — the
+    // compensation coefficients were derived from that sensor, so it's the
     // correct input. Values outside [10, 55] °C are silently ignored so a
     // disconnected or steam-saturated sensor can't produce runaway duty.
     void setTemperature(float tempC);
